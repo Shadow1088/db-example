@@ -1,0 +1,142 @@
+Table users {
+  id int [pk, increment]
+  username varchar(255) [not null, unique]
+  state tinyint(1) [not null]
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+
+  Indexes {
+    state
+  }
+}
+
+Table groups {
+  id int [pk, increment]
+  title varchar(255) [not null, unique]
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+
+  Indexes {
+    created_at
+  }
+}
+
+Table group_members {
+  user_id int [not null]
+  group_id int [not null]
+  created_at timestamp [not null]
+
+  Note: "PRIMARY KEY (user_id, group_id)"
+
+  Indexes {
+    group_id
+    created_at
+  }
+}
+
+Table group_kicks {
+  id int [pk, increment]
+  group_id int [not null]
+  user_kick_id int [not null]
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+
+  Indexes {
+    group_id
+    user_kick_id
+    created_at
+  }
+}
+
+Table group_kick_votes {
+  id int [pk, increment]
+  group_kick_id int [not null]
+  voter_id int [not null]
+  vote tinyint(1) [not null]
+  created_at timestamp [not null]
+
+  Indexes {
+    (group_kick_id, voter_id) [unique] // uniq_vote_once
+    group_kick_id
+    voter_id
+  }
+}
+
+Table invitations {
+  id int [pk, increment]
+  state tinyint(1) [not null]
+  sender_id int [not null]
+  receiver_id int [not null]
+  group_id int [not null]
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+  active tinyint(1) // generated: (state = 0)
+
+  Indexes {
+    (sender_id, receiver_id, group_id, active) [unique]
+    sender_id
+    receiver_id
+    group_id
+    state
+  }
+}
+
+Table messages {
+  id int [pk, increment]
+  sender_id int [not null]
+  body text [not null]
+  receiver_id int [null] // matches SQL NULL
+  group_id int [null] // matches SQL NULL
+  created_at timestamp [not null]
+
+  Indexes {
+    (receiver_id, created_at)
+    (group_id, created_at)
+    sender_id
+  }
+}
+
+Table plans {
+  id int [pk, increment]
+  title varchar(255) [not null, unique]
+  cost decimal(6,2) [not null]
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+}
+
+Table subscriptions {
+  id int [pk, increment]
+  user_id int [not null]
+  state tinyint(1) [not null]
+  plan_id int [not null]
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+  active tinyint(1) // generated: (state = 1)
+
+  Indexes {
+    (user_id, active) [unique]
+    user_id
+    plan_id
+    state
+  }
+}
+
+Ref: group_members.user_id > users.id [delete: cascade]
+Ref: group_members.group_id > groups.id [delete: cascade]
+
+Ref: group_kicks.group_id > groups.id [delete: cascade]
+Ref: group_kicks.user_kick_id > users.id [delete: cascade]
+
+Ref: group_kick_votes.group_kick_id > group_kicks.id [delete: cascade]
+Ref: group_kick_votes.voter_id > users.id [delete: cascade]
+
+Ref: invitations.sender_id > users.id [delete: cascade]
+Ref: invitations.receiver_id > users.id [delete: cascade]
+Ref: invitations.group_id > groups.id [delete: cascade]
+
+Ref: messages.sender_id > users.id [delete: cascade]
+Ref: messages.receiver_id > users.id [delete: set null]
+Ref: messages.group_id > groups.id [delete: set null]
+
+Ref: subscriptions.user_id > users.id [delete: cascade]
+Ref: subscriptions.plan_id > plans.id [delete: cascade]
